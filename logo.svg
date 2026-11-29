@@ -1,0 +1,55 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <defs>
+    <linearGradient id="bgGrad" x1="6" y1="4" x2="58" y2="60" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#171B29" />
+      <stop offset="100%" stop-color="#0B0D14" />
+    </linearGradient>
+    <linearGradient id="frameGrad" x1="4" y1="6" x2="60" y2="58" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#4F8CFF" />
+      <stop offset="45%" stop-color="#8B5CF6" />
+      <stop offset="72%" stop-color="#F59E0B" />
+      <stop offset="100%" stop-color="#FB7185" />
+    </linearGradient>
+    <linearGradient id="branchA" x1="32" y1="50" x2="17" y2="17" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#8B5CF6" />
+      <stop offset="100%" stop-color="#4F8CFF" />
+    </linearGradient>
+    <linearGradient id="branchB" x1="32" y1="50" x2="47" y2="17" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FB7185" />
+      <stop offset="100%" stop-color="#F59E0B" />
+    </linearGradient>
+  </defs>
+
+  <!-- Arxa plan və çərçivə -->
+  <rect x="3" y="3" width="58" height="58" rx="16" fill="url(#bgGrad)" stroke="url(#frameGrad)" stroke-width="2.2" />
+
+  <!-- Paralel kainat orbit halqası -->
+  <ellipse cx="32" cy="24" rx="19" ry="7.5" stroke="#FFFFFF" stroke-opacity="0.12" stroke-width="1.4" stroke-dasharray="3 3" />
+
+  <!-- Budaq A (Mavi/Bənövşəyi yol) -->
+  <path
+    d="M32 49V37C32 30.5 26.5 27.5 18.5 19.5"
+    stroke="url(#branchA)"
+    stroke-width="4.2"
+    stroke-linecap="round"
+  />
+
+  <!-- Budaq B (Kəhrəba/Mərcan yol) -->
+  <path
+    d="M32 49V37C32 30.5 37.5 27.5 45.5 19.5"
+    stroke="url(#branchB)"
+    stroke-width="4.2"
+    stroke-linecap="round"
+  />
+
+  <!-- Yuxarı qovşaq A -->
+  <circle cx="18" cy="19" r="6.5" fill="#4F8CFF" fill-opacity="0.22" />
+  <circle cx="18" cy="19" r="4" fill="#60A5FA" stroke="#E0F2FE" stroke-width="1.3" />
+
+  <!-- Yuxarı qovşaq B -->
+  <circle cx="46" cy="19" r="6.5" fill="#F59E0B" fill-opacity="0.22" />
+  <circle cx="46" cy="19" r="4" fill="#FBBF24" stroke="#FEF3C7" stroke-width="1.3" />
+
+  <!-- Başlanğıc (İndiki An) Mərkəz Qovşağı -->
+  <circle cx="32" cy="49" r="5" fill="#FFFFFF" stroke="#C4B5FD" stroke-width="2" />
+</svg>
