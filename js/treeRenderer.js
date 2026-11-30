@@ -22,8 +22,12 @@
   const SCENARIO_TITLES = {
     realistic: "Realist ssenari",
     best: "Ən yaxşı ssenari",
-    worst: "Ən pis (riskli) ssenari"
+    worst: "Riskli ssenari"
   };
+
+  function galaxyName(branch) {
+    return branch === "B" ? "Macellan" : "Andromeda";
+  }
 
   function esc(str) {
     return String(str == null ? "" : str)
@@ -56,11 +60,11 @@
       "<div>" +
       '<span class="universe-badge ' +
       badgeClass +
-      '" style="margin-bottom:6px">Seçilmiş Qovşaq · Kainat ' +
-      esc(branch) +
-      " (" +
+      '" style="margin-bottom:6px">' +
+      esc(galaxyName(branch)) +
+      " · " +
       esc(horizonLabel) +
-      ")</span>" +
+      "</span>" +
       '<div class="detail-col-label">Gündəlik Reallıq</div>' +
       '<p class="detail-col-text">' +
       esc(node.dailyReality) +
@@ -94,21 +98,21 @@
         esc(def.label) +
         "</span>" +
         '<div class="metric-scores">' +
-        '<span class="score-a">A Yolu: ' +
+        '<span class="score-a">Andromeda: ' +
         valA +
         "%</span>" +
-        '<span class="score-b">B Yolu: ' +
+        '<span class="score-b">Macellan: ' +
         valB +
         "%</span>" +
         "</div>" +
         "</div>" +
         '<div class="dual-bars">' +
-        '<div class="bar-track" title="Kainat A: ' +
+        '<div class="bar-track" title="Andromeda: ' +
         valA +
         '%"><div class="bar-fill fill-a" style="width: ' +
         valA +
         '%"></div></div>' +
-        '<div class="bar-track" title="Kainat B: ' +
+        '<div class="bar-track" title="Macellan: ' +
         valB +
         '%"><div class="bar-fill fill-b" style="width: ' +
         valB +
@@ -224,6 +228,7 @@
 
     function renderBranchRow(branchLetter, branchObj) {
       const cls = branchLetter === "A" ? "node-a" : "node-b";
+      const gName = galaxyName(branchLetter);
       return (
         '<div class="branch-row" data-branch="' +
         branchLetter +
@@ -242,8 +247,8 @@
             id +
             '">' +
             '<div class="node-top-meta">' +
-            '<span class="horizon-pill">Kainat ' +
-            branchLetter +
+            '<span class="horizon-pill">' +
+            gName +
             " · " +
             h.label +
             "</span>" +

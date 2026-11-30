@@ -1,7 +1,6 @@
 /**
  * TwoMe — Süni İntellekt Servis Modulu (aiService.js)
- * Həm localhost:8765 serverindən, həm də file:// üzərindən açıldıqda
- * avtomatik olaraq lokal serverə (http://localhost:8765) və ya Demo mühərrikinə qoşulur.
+ * 8 ölçülü xarakter profili və Andromeda / Macellan qalaktika adları ilə işləyir.
  */
 (function (global) {
   "use strict";
@@ -90,6 +89,13 @@
       .trim();
   }
 
+  function formatSlidersForPrompt(sliders) {
+    return TwoMe.storage.TRAIT_DIMENSIONS.map(function (dim) {
+      const val = sliders[dim.key] != null ? sliders[dim.key] : dim.defaultValue;
+      return dim.shortTitle + ": " + val + "/100 (" + TwoMe.storage.getTierLabel(dim.key, val) + ")";
+    }).join("; ");
+  }
+
   async function callDirectGemini(apiKey, systemPrompt, userPrompt, expectJson, history) {
     const contents = [];
     const hist = Array.isArray(history) ? history.slice(-8) : [];
@@ -101,8 +107,8 @@
     contents.push({ role: "user", parts: [{ text: userPrompt }] });
 
     const generationConfig = {
-      temperature: expectJson ? 0.65 : 0.72,
-      maxOutputTokens: 4096,
+      temperature: expectJson ? 0.6 : 0.72,
+      maxOutputTokens: 8192,
       thinkingConfig: { thinkingBudget: 0 }
     };
     if (expectJson) generationConfig.responseMimeType = "application/json";
@@ -257,16 +263,16 @@
 
     const systemPrompt =
       'Sən "TwoMe" (Paralel Universe mühərriki) adlı psixoloji və strateji qərar simulyatorusan.\n' +
-      "Bütün mətnləri YALNIZ təbii, səlis və düzgün Azərbaycan dilində yaz.\n" +
-      "İstifadəçinin qərar mövzusuna, Seçim A və Seçim B-yə, eləcə də xarakter profilinə uyğun 2 qısa, dərin, düşündürücü sual hazırla.\n" +
+      "Bütün mətnləri YALNIZ təbii, səlis Azərbaycan dilində yaz.\n" +
+      "İstifadəçinin qərar mövzusuna, Andromeda (1-ci yol) və Macellan (2-ci yol) seçimlərinə və 8 ölçülü xarakter profilinə uyğun 2 qısa, dərin sual hazırla.\n" +
       'Yalnız JSON qaytar: {"question1":"...","hints1":["...","...","..."],"question2":"...","hints2":["...","...","..."]}';
 
     const userPrompt =
       "Qərar mövzusu: " + topic + "\n" +
-      "Seçim A: " + optionA + "\n" +
-      "Seçim B: " + optionB + "\n" +
+      "Andromeda yolu: " + optionA + "\n" +
+      "Macellan yolu: " + optionB + "\n" +
       "Kontekst: Büdcə=" + context.budget + ", Zaman=" + context.timeLimit + ", Risk=" + context.riskLevel + ", Əsas prioritet=" + context.priority + "\n" +
-      "Şkala (0-100): Risk=" + profile.sliders.risk + ", Hisslər=" + profile.sliders.emotion + ", Gələcək=" + profile.sliders.horizon + ", Ətraf=" + profile.sliders.social;
+      "8 ölçülü xarakter şkalası: " + formatSlidersForPrompt(profile.sliders);
 
     try {
       const aiData = await dispatchAiRequest({
@@ -358,17 +364,17 @@
 
     const systemPrompt =
       'Sən "TwoMe — Paralel Universe" qərar simulyasiya mühərrikisən.\n' +
-      "Bütün mətnləri YALNIZ təbii, axıcı Azərbaycan dilində yaz. Qısa xülasə bölməsi YAZMA.\n" +
-      "Sürətli cavab üçün hər sahəni yığcam və kəskin (maksimum 1 cümlə, 12-20 söz) saxla.\n" +
-      'İstifadəçinin Seçim A və Seçim B yollarını 3 ssenari ("realistic", "best", "worst") və hər ssenaridə 3 zaman nöqtəsi ("d1" = 1 Gün, "m1" = 1 Ay, "y1" = 1 İl) üzrə JSON olaraq qaytar:\n' +
+      '1-ci yolu "Andromeda" (pathA), 2-ci yolu isə "Macellan" (pathB) adlandır. "Kainat A/B" və ya "Seçim A/B" işlətmə.\n' +
+      "Bütün mətnləri YALNIZ təbii, axıcı Azərbaycan dilində yaz. Hər sahəni yığcam və kəskin (1 cümlə, 12-20 söz) saxla.\n" +
+      '3 ssenari ("realistic" = Realist, "best" = Ən yaxşı, "worst" = Riskli) və 3 zaman nöqtəsi ("d1" = 1 Gün, "m1" = 1 Ay, "y1" = 1 İl) üzrə JSON qaytar:\n' +
       '{"inferredTags":["teq1","teq2"],"openingMessages":{"a":"...","b":"..."},"scenarios":{"realistic":{"synthesis":"...","metrics":{"stress":{"a":40,"b":72},"financial":{"a":65,"b":78},"regret":{"a":58,"b":32},"reversibility":{"a":80,"b":50}},"pathA":{"d1":{"headline":"...","summary":"...","mood":"...","dailyReality":"...","emotionalState":"...","turningPoint":"..."},"m1":{...},"y1":{...}},"pathB":{"d1":{...},"m1":{...},"y1":{...}}},"best":{...},"worst":{...}}}';
 
     const userPrompt =
       "Mövzu: " + topic + "\n" +
-      "Seçim A: " + optionA + "\n" +
-      "Seçim B: " + optionB + "\n" +
+      "Andromeda yolu (pathA): " + optionA + "\n" +
+      "Macellan yolu (pathB): " + optionB + "\n" +
       "Kontekst: Büdcə=" + context.budget + ", Zaman=" + context.timeLimit + ", Risk=" + context.riskLevel + ", Prioritet=" + context.priority + "\n" +
-      "Slayderlər: Risk=" + profile.sliders.risk + ", Hiss=" + profile.sliders.emotion + ", Gələcək=" + profile.sliders.horizon + ", Ətraf=" + profile.sliders.social + "\n" +
+      "8 ölçülü xarakter şkalası: " + formatSlidersForPrompt(profile.sliders) + "\n" +
       "Sual 1 (" + questions.question1 + ") -> Cavab 1: " + answers.a1 + "\n" +
       "Sual 2 (" + questions.question2 + ") -> Cavab 2: " + answers.a2;
 
@@ -408,6 +414,8 @@
 
   async function fetchFutureSelfReply(params) {
     const branch = params.branch;
+    const galaxy = branch === "A" ? "Andromeda" : "Macellan";
+    const otherGalaxy = branch === "A" ? "Macellan" : "Andromeda";
     const tone = params.tone;
     const message = params.message;
     const decision = params.decision;
@@ -421,8 +429,8 @@
     const realisticBranch = branch === "A" ? realisticSc && realisticSc.pathA : realisticSc && realisticSc.pathB;
 
     const systemPrompt =
-      "Sən istifadəçinin 1 İL SONRAKI GƏLƏCƏK ÖZÜSƏN (Paralel Kainat " + branch + ").\n" +
-      'Sən 1 il əvvəl "' + decision.topic + '" yolayrıcında Seçim ' + branch + '-nı ("' + chosenOption + '") seçmisən və digər yolu ("' + otherOption + '") seçməmisən.\n' +
+      "Sən istifadəçinin 1 İL SONRAKI GƏLƏCƏK ÖZÜSƏN (" + galaxy + " yolu).\n" +
+      'Sən 1 il əvvəl "' + decision.topic + '" yolayrıcında ' + galaxy + ' yolunu ("' + chosenOption + '") seçmisən və ' + otherGalaxy + ' yolunu ("' + otherOption + '") seçməmisən.\n' +
       'Birinci şəxsin təkində ("Mən") danış — kənar məsləhətçi deyilsən, istifadəçinin 1 il sonrakı özüsən!\n' +
       (TONE_INSTRUCTIONS[tone] || TONE_INSTRUCTIONS.blunt) + "\n" +
       "Cavabın YALNIZ səlis Azərbaycan dilində, 2–4 cümlə olsun.\n" +

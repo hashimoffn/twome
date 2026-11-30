@@ -1,6 +1,6 @@
 /**
  * TwoMe — Paralel Universe Əsas Tətbiq İdarəedicisi (app.js)
- * Həm file://, həm daxili önizləmə, həm də http://localhost:8765 mühitində tam işləkdir.
+ * 8 ölçülü xarakter şkalası (56 alt-kateqoriya), Andromeda & Macellan yolları ilə işləyir.
  */
 (function (global) {
   "use strict";
@@ -36,7 +36,7 @@
       optionB: "Vəsaiti dövriyyəsi yüksək xidmət/ticarət işinə yatırıb nağd pul axınını böyütmək",
       context: {
         budget: "Sıx büdcə",
-        timeLimit: "Vaxt var (3+ ay)",
+        timeLimit: "3 ay+",
         riskLevel: "Orta risk",
         priority: "Pul"
       }
@@ -120,7 +120,7 @@
   }
 
   /* ==========================================================================
-     NAVİQASİYA VƏ ADDIM KEÇİDLƏRİ
+     NAVİQASİYA
      ========================================================================== */
   function syncStepPillsUI() {
     document.querySelectorAll(".step-pill").forEach(function (pill) {
@@ -134,9 +134,9 @@
     if (stepNum < 1 || stepNum > 6) return;
     if (stepNum > appState.maxUnlockedStep) {
       if (appState.maxUnlockedStep < 3) {
-        showToast("Əvvəlcə Addım 2-də qərar mövzusunu və Seçim A / B-ni daxil edin.");
+        showToast("Əvvəlcə Qərar bölməsində mövzunu, Andromeda və Macellan yollarını daxil edin.");
       } else {
-        showToast("Xəritə və çatı açmaq üçün Addım 3-dəki 2 sualı cavablandırın.");
+        showToast("Xəritə və çatı açmaq üçün 2 sualı cavablandırın.");
       }
       return;
     }
@@ -172,32 +172,126 @@
   }
 
   /* ==========================================================================
-     ADDIM 1: ONBOARDING SLAYDERLƏRİ
+     1. TANIMA: 8 ÖLÇÜLÜ ŞKALA VƏ HƏRƏKƏT ETDİRDİKCƏ DƏYİŞƏN 7 KATEQORİYA
      ========================================================================== */
-  function syncOnboardingSlidersUI() {
-    const s = appState.profile.sliders;
-    if ($("sliderRisk")) $("sliderRisk").value = s.risk;
-    if ($("sliderEmotion")) $("sliderEmotion").value = s.emotion;
-    if ($("sliderHorizon")) $("sliderHorizon").value = s.horizon;
-    if ($("sliderSocial")) $("sliderSocial").value = s.social;
+  function buildOnboardingSlidersDOM() {
+    const grid = $("slidersGridContainer");
+    if (!grid) return;
+
+    const sliders = appState.profile.sliders || {};
+
+    grid.innerHTML = TwoMe.storage.TRAIT_DIMENSIONS.map(function (dim) {
+      const val = sliders[dim.key] != null ? sliders[dim.key] : dim.defaultValue;
+      const activeTier = TwoMe.storage.getTierIndex(val);
+
+      const tierChipsHtml = dim.tiers
+        .map(function (tierLabel, idx) {
+          const snapValue = Math.round((idx / 6) * 100);
+          return (
+            '<button type="button" class="tier-chip' +
+            (idx === activeTier ? " active" : "") +
+            '" data-dim-key="' +
+            dim.key +
+            '" data-tier-idx="' +
+            idx +
+            '" data-snap-val="' +
+            snapValue +
+            '">' +
+            esc(tierLabel) +
+            "</button>"
+          );
+        })
+        .join("");
+
+      return (
+        '<div class="trait-slider-block" data-slider-card="' +
+        dim.key +
+        '">' +
+        '<div class="trait-poles">' +
+        '<span class="pole-left">' +
+        esc(dim.leftLabel) +
+        "</span>" +
+        '<span class="trait-live-value" id="liveVal-' +
+        dim.key +
+        '">' +
+        esc(TwoMe.storage.describeSliderValue(dim.key, val)) +
+        "</span>" +
+        '<span class="pole-right">' +
+        esc(dim.rightLabel) +
+        "</span>" +
+        "</div>" +
+        '<input type="range" min="0" max="100" value="' +
+        val +
+        '" class="trait-range" id="slider-' +
+        dim.key +
+        '" data-slider-key="' +
+        dim.key +
+        '" aria-label="' +
+        esc(dim.shortTitle) +
+        '" />' +
+        '<div class="tier-spectrum-row" id="spectrum-' +
+        dim.key +
+        '">' +
+        tierChipsHtml +
+        "</div>" +
+        "</div>"
+      );
+    }).join("");
+
+    // Hər slayder üçün canlı yeniləmə
+    grid.querySelectorAll(".trait-range").forEach(function (rangeEl) {
+      rangeEl.addEventListener("input", refreshOnboardingLivePreview);
+      rangeEl.addEventListener("change", refreshOnboardingLivePreview);
+    });
+
+    // Kateqoriya çipinə kliklədikdə slayderi həmin dərəcəyə gətir
+    grid.addEventListener("click", function (e) {
+      const chip = e.target.closest(".tier-chip");
+      if (!chip) return;
+      const key = chip.dataset.dimKey;
+      const snapVal = Number(chip.dataset.snapVal);
+      const input = $("slider-" + key);
+      if (input) {
+        input.value = snapVal;
+        refreshOnboardingLivePreview();
+      }
+    });
+
     refreshOnboardingLivePreview();
   }
 
   function readCurrentSliderInputs() {
-    return {
-      risk: Number($("sliderRisk") ? $("sliderRisk").value : 50),
-      emotion: Number($("sliderEmotion") ? $("sliderEmotion").value : 45),
-      horizon: Number($("sliderHorizon") ? $("sliderHorizon").value : 65),
-      social: Number($("sliderSocial") ? $("sliderSocial").value : 35)
-    };
+    const out = {};
+    TwoMe.storage.TRAIT_DIMENSIONS.forEach(function (dim) {
+      const el = $("slider-" + dim.key);
+      out[dim.key] = el ? Number(el.value) : dim.defaultValue;
+    });
+    return out;
   }
 
   function refreshOnboardingLivePreview() {
     const sliders = readCurrentSliderInputs();
-    if ($("valRisk")) $("valRisk").textContent = TwoMe.storage.describeSliderValue("risk", sliders.risk);
-    if ($("valEmotion")) $("valEmotion").textContent = TwoMe.storage.describeSliderValue("emotion", sliders.emotion);
-    if ($("valHorizon")) $("valHorizon").textContent = TwoMe.storage.describeSliderValue("horizon", sliders.horizon);
-    if ($("valSocial")) $("valSocial").textContent = TwoMe.storage.describeSliderValue("social", sliders.social);
+
+    TwoMe.storage.TRAIT_DIMENSIONS.forEach(function (dim) {
+      const val = sliders[dim.key];
+      const liveBadge = $("liveVal-" + dim.key);
+      if (liveBadge) {
+        liveBadge.textContent = TwoMe.storage.describeSliderValue(dim.key, val);
+      }
+
+      const activeTier = TwoMe.storage.getTierIndex(val);
+      const spectrumEl = $("spectrum-" + dim.key);
+      if (spectrumEl) {
+        spectrumEl.querySelectorAll(".tier-chip").forEach(function (chip) {
+          chip.classList.toggle("active", Number(chip.dataset.tierIdx) === activeTier);
+        });
+      }
+    });
+
+    const archBanner = $("onboardingArchetypeBanner");
+    if (archBanner) {
+      archBanner.textContent = "🧭 Qərar Arxetipin: " + TwoMe.storage.deriveArchetypeSummary(sliders);
+    }
 
     const previewTags = TwoMe.storage.deriveSliderTags(sliders);
     const wrap = $("onboardingPreviewTags");
@@ -210,8 +304,19 @@
     }
   }
 
+  function syncOnboardingSlidersUI() {
+    const sliders = appState.profile.sliders || {};
+    TwoMe.storage.TRAIT_DIMENSIONS.forEach(function (dim) {
+      const el = $("slider-" + dim.key);
+      if (el && sliders[dim.key] != null) {
+        el.value = sliders[dim.key];
+      }
+    });
+    refreshOnboardingLivePreview();
+  }
+
   /* ==========================================================================
-     ADDIM 2: QƏRAR GİRİŞİ VƏ KONTEKST FİLTERİ
+     2. QƏRAR GİRİŞİ VƏ KONTEKST FİLTERİ
      ========================================================================== */
   function applyPresetDilemma(key) {
     const preset = PRESET_DILEMMAS[key];
@@ -234,7 +339,7 @@
   }
 
   /* ==========================================================================
-     ADDIM 3: QƏRAR ÖNCƏSİ 2 AĞILLI SUAL
+     3. QƏRAR ÖNCƏSİ 2 AĞILLI SUAL
      ========================================================================== */
   async function triggerStep3Questions() {
     const topicEl = $("decisionTopicInput");
@@ -252,12 +357,12 @@
     }
     if (!optionA) {
       optAEl.focus();
-      showToast("Zəhmət olmasa Seçim A yolunu yazın.");
+      showToast("Zəhmət olmasa Andromeda yolunu yazın.");
       return;
     }
     if (!optionB) {
       optBEl.focus();
-      showToast("Zəhmət olmasa Seçim B yolunu yazın.");
+      showToast("Zəhmət olmasa Macellan yolunu yazın.");
       return;
     }
 
@@ -272,10 +377,10 @@
     $("preQuestionsForm").hidden = true;
 
     $("step3RecapBar").innerHTML =
-      '<span><strong style="color:#93c5fd">A:</strong> ' +
+      '<span><strong style="color:#93c5fd">🌌 Andromeda:</strong> ' +
       esc(optionA) +
       "</span><span>·</span>" +
-      '<span><strong style="color:#fdba74">B:</strong> ' +
+      '<span><strong style="color:#fdba74">✨ Macellan:</strong> ' +
       esc(optionB) +
       "</span>";
 
@@ -315,7 +420,7 @@
   }
 
   /* ==========================================================================
-     ADDIM 4: PARALEL UNIVERSE XƏRİTƏSİ VƏ SSENARİ KEÇİDİ
+     4. PARALEL UNIVERSE XƏRİTƏSİ VƏ SSENARİ KEÇİDİ
      ========================================================================== */
   async function triggerStep4Simulation() {
     const a1El = $("answer1Input");
@@ -345,9 +450,9 @@
     $("universeMapContent").hidden = true;
 
     const loadingSteps = [
-      "Xarakter şkalan və gizli qorxuların analiz edilir...",
-      "Kainat A və Kainat B üzrə 1 Gün · 1 Ay · 1 İl budaqları qurulur...",
-      "Realist, Ən yaxşı və Ən pis ssenari metrikaları hesablanır..."
+      "8 ölçülü xarakter şkalan və cavabların analiz edilir...",
+      "Andromeda və Macellan üzrə 1 Gün · 1 Ay · 1 İl budaqları qurulur...",
+      "Realist, Ən yaxşı və Riskli ssenari metrikaları hesablanır..."
     ];
     let stepIdx = 0;
     const stepTimer = setInterval(function () {
@@ -380,13 +485,13 @@
     appState.chatA = [
       {
         role: "assistant",
-        text: (data.openingMessages && data.openingMessages.a) || "Salam, mən 1 il sonrakı A yolundakı özünəm."
+        text: (data.openingMessages && data.openingMessages.a) || "Salam, mən 1 il sonrakı Andromeda yolundakı özünəm."
       }
     ];
     appState.chatB = [
       {
         role: "assistant",
-        text: (data.openingMessages && data.openingMessages.b) || "Salam, mən 1 il sonrakı B yolundakı özünəm."
+        text: (data.openingMessages && data.openingMessages.b) || "Salam, mən 1 il sonrakı Macellan yolundakı özünəm."
       }
     ];
     renderChatStreams();
@@ -428,7 +533,7 @@
     });
 
     $("mapInferredTags").innerHTML = appState.profile.characterTags
-      .slice(0, 6)
+      .slice(0, 8)
       .map(function (t) {
         return '<span class="trait-tag">' + esc(t.label) + "</span>";
       })
@@ -436,11 +541,11 @@
   }
 
   /* ==========================================================================
-     ADDIM 5: "GƏLƏCƏKDƏKİ İKİ SƏN" ÇATI
+     5. "GƏLƏCƏKDƏKİ İKİ SƏN" ÇATI
      ========================================================================== */
   function renderChatStreams() {
-    $("chatSubtitleA").textContent = appState.decision.optionA || "Seçim A yolu";
-    $("chatSubtitleB").textContent = appState.decision.optionB || "Seçim B yolu";
+    $("chatSubtitleA").textContent = appState.decision.optionA || "Andromeda yolu";
+    $("chatSubtitleB").textContent = appState.decision.optionB || "Macellan yolu";
 
     function renderMessages(containerId, list, selfClass) {
       const el = $(containerId);
@@ -509,12 +614,12 @@
   }
 
   /* ==========================================================================
-     ADDIM 6 & DRAWER: REALLIQ YOXLAMASI VƏ DİNAMİK PROFİL
+     6. REALLIQ YOXLAMASI VƏ DİNAMİK PROFİL
      ========================================================================== */
   function renderStep6View() {
-    $("commitTitleA").textContent = "Seçim A Yolu";
+    $("commitTitleA").textContent = "Andromeda Yolu";
     $("commitDescA").textContent = appState.decision.optionA || "—";
-    $("commitTitleB").textContent = "Seçim B Yolu";
+    $("commitTitleB").textContent = "Macellan Yolu";
     $("commitDescB").textContent = appState.decision.optionB || "—";
 
     $("commitCardA").classList.toggle("chosen", appState.committedChoice === "A");
@@ -529,6 +634,7 @@
       return;
     }
     appState.committedChoice = chosenPath;
+    const galaxy = chosenPath === "A" ? "Andromeda" : "Macellan";
 
     const record = TwoMe.storage.commitDecisionChoice({
       topic: appState.decision.topic,
@@ -539,20 +645,20 @@
     });
 
     appState.profile = TwoMe.storage.mergeInferredTags([
-      chosenPath === "A" ? "Sabit təməl üstünlük verən" : "Cəsarətli addım atan"
+      chosenPath === "A" ? "Andromeda sabitliyinə üstünlük verən" : "Macellan cəsarəti seçən"
     ]);
 
     const banner = $("commitmentSuccessBanner");
     banner.hidden = false;
     banner.innerHTML =
-      "<strong>Seçiminiz qeydə alındı (Kainat " +
-      esc(chosenPath) +
+      "<strong>Seçiminiz qeydə alındı (" +
+      esc(galaxy) +
       ")!</strong> Qərar tarixçəyə əlavə olundu. <strong>" +
       esc(formatDateAz(record.realityCheckDueAt)) +
       "</strong> tarixində (14 gün sonra) <em>Reallıq Yoxlaması</em> aktivləşəcək.";
 
     renderStep6View();
-    showToast("Kainat " + chosenPath + " seçimi yadda saxlanıldı!");
+    showToast(galaxy + " yolu yadda saxlanıldı!");
   }
 
   function renderEditableTagsInto(containerEl) {
@@ -626,7 +732,7 @@
     if (history.length === 0) {
       containerEl.innerHTML =
         '<div style="padding:16px;text-align:center;color:var(--text-muted);font-size:0.83rem;border:1px dashed var(--border-subtle);border-radius:12px">' +
-        'Hələ təsdiqlənmiş qərar yoxdur. Addım 6-da "Bu yolu seçdim" düyməsini sıxdıqda bura düşəcək.' +
+        'Hələ təsdiqlənmiş qərar yoxdur. "Bu yolu seçdim" düyməsini sıxdıqda bura düşəcək.' +
         "</div>";
       return;
     }
@@ -635,6 +741,7 @@
       .map(function (item) {
         const rem = daysRemaining(item.realityCheckDueAt);
         const isChecked = item.realityStatus === "checked";
+        const gLabel = item.chosenGalaxy || (item.chosenPath === "A" ? "Andromeda" : "Macellan");
         const badgeHtml = isChecked
           ? '<span class="reality-badge checked">✓ Yoxlanıldı: ' + esc(item.realityOutcome) + "</span>"
           : '<span class="reality-badge">⏳ Reallıq Yoxlaması: ' + rem + " gün qalıb</span>";
@@ -656,8 +763,8 @@
           "</span>" +
           badgeHtml +
           "</div>" +
-          '<div class="history-chosen-line">Seçilən yol: <strong>Kainat ' +
-          esc(item.chosenPath) +
+          '<div class="history-chosen-line">Seçilən yol: <strong>' +
+          esc(gLabel) +
           "</strong> — " +
           esc(item.chosenText) +
           "</div>" +
@@ -690,47 +797,26 @@
     renderHistoryListInto($("step6HistoryList"));
     renderHistoryListInto($("drawerHistoryList"));
 
-    const s = appState.profile.sliders;
+    const s = appState.profile.sliders || {};
     if ($("drawerTraitsSummary")) {
-      $("drawerTraitsSummary").innerHTML =
-        '<div class="mini-trait-row"><span>Təhlükəsizlik ↔ Risk</span><strong>' +
-        TwoMe.storage.describeSliderValue("risk", s.risk) +
-        "</strong></div>" +
-        '<div class="mini-trait-row"><span>Məntiq ↔ Hisslər</span><strong>' +
-        TwoMe.storage.describeSliderValue("emotion", s.emotion) +
-        "</strong></div>" +
-        '<div class="mini-trait-row"><span>Rahatlıq ↔ Gələcək qazanc</span><strong>' +
-        TwoMe.storage.describeSliderValue("horizon", s.horizon) +
-        "</strong></div>" +
-        '<div class="mini-trait-row"><span>Tək qərar ↔ Ətrafın fikri</span><strong>' +
-        TwoMe.storage.describeSliderValue("social", s.social) +
-        "</strong></div>";
-    }
-
-    if ($("hiddenProfileJsonView")) {
-      $("hiddenProfileJsonView").textContent = JSON.stringify(
-        {
-          sliders: appState.profile.sliders,
-          characterTags: appState.profile.characterTags.map(function (t) {
-            return t.label;
-          }),
-          updatedAt: appState.profile.updatedAt
-        },
-        null,
-        2
-      );
+      $("drawerTraitsSummary").innerHTML = TwoMe.storage.TRAIT_DIMENSIONS.map(function (dim) {
+        const v = s[dim.key] != null ? s[dim.key] : dim.defaultValue;
+        return (
+          '<div class="mini-trait-row"><span>' +
+          esc(dim.shortTitle) +
+          "</span><strong>" +
+          esc(TwoMe.storage.describeSliderValue(dim.key, v)) +
+          "</strong></div>"
+        );
+      }).join("");
     }
   }
 
   /* ==========================================================================
-     AI STATUS BADGE VƏ MODALLAR
+     MODALLAR VƏ HADİSƏLƏR
      ========================================================================== */
   function updateEngineStatusUI() {
     const status = TwoMe.aiService.getActiveEngineStatus();
-    const btn = $("openApiModalBtn");
-    if (btn) btn.classList.toggle("is-live", status.isLive);
-    if ($("engineStatusLabel")) $("engineStatusLabel").textContent = status.label;
-
     const notice = $("serverKeyNotice");
     if (notice) {
       notice.hidden = false;
@@ -768,9 +854,6 @@
     $("profileDrawer").hidden = true;
   }
 
-  /* ==========================================================================
-     HADİSƏ İZLƏYİCİLƏRİ (BÜTÜN DÜYMƏLƏR ÜÇÜN)
-     ========================================================================== */
   function bindAllEvents() {
     document.querySelectorAll(".step-pill").forEach(function (pill) {
       pill.addEventListener("click", function () {
@@ -782,17 +865,12 @@
       goToStep(appState.profile.onboarded ? 2 : 1);
     });
 
-    ["sliderRisk", "sliderEmotion", "sliderHorizon", "sliderSocial"].forEach(function (id) {
-      on(id, "input", refreshOnboardingLivePreview);
-      on(id, "change", refreshOnboardingLivePreview);
-    });
-
     on("saveOnboardingBtn", "click", function () {
       appState.profile = TwoMe.storage.updateProfileSliders(readCurrentSliderInputs());
       refreshAllProfileViews();
       unlockUpTo(2);
       goToStep(2);
-      showToast("Xarakter profili yadda saxlanıldı!");
+      showToast("8 ölçülü xarakter profilin yadda saxlanıldı!");
     });
 
     document.querySelectorAll(".preset-chip").forEach(function (chip) {
@@ -814,6 +892,7 @@
     });
 
     on("backToStep1Btn", "click", function () {
+      syncOnboardingSlidersUI();
       goToStep(1);
     });
 
@@ -989,10 +1068,14 @@
 
     on("recalibrateSlidersBtn", "click", function () {
       closeProfileDrawer();
+      syncOnboardingSlidersUI();
       goToStep(1);
     });
 
-    on("openApiModalBtn", "click", openApiModal);
+    on("openApiModalBtn", "click", function () {
+      closeProfileDrawer();
+      openApiModal();
+    });
     on("closeApiModalBtn", "click", closeApiModal);
     on("cancelApiModalBtn", "click", closeApiModal);
 
@@ -1010,8 +1093,8 @@
   }
 
   async function initTwoMe() {
+    buildOnboardingSlidersDOM();
     bindAllEvents();
-    syncOnboardingSlidersUI();
     refreshAllProfileViews();
 
     if (appState.profile.onboarded) {

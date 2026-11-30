@@ -1,6 +1,6 @@
 /**
- * TwoMe — Lokal Yaddaş və Gizli Profil JSON İdarəedicisi (storage.js)
- * Həm file://, həm də http:// mühitlərində tam işləyir (yaddaş məhdudiyyəti olarsa RAM ehtiyatı var).
+ * TwoMe — Lokal Yaddaş və 8 Ölçülü Dinamik Xarakter Profili (storage.js)
+ * Hər şkala üzrə 7 incə kateqoriya (cəmi 56 psixoloji çalar) dəstəkləyir.
  */
 (function (global) {
   "use strict";
@@ -8,13 +8,147 @@
   const TwoMe = (global.TwoMe = global.TwoMe || {});
 
   const KEYS = {
-    PROFILE: "twome_hidden_profile_v2",
+    PROFILE: "twome_hidden_profile_v3",
     HISTORY: "twome_decisions_history_v2",
     API_CONFIG: "twome_api_settings_v2"
   };
 
   const FOURTEEN_DAYS_MS = 14 * 24 * 60 * 60 * 1000;
   const memoryFallback = {};
+
+  /**
+   * 8 Psixoloji Qərar Şkalası və hər şkala üzrə 7 dinamik kateqoriya (0 -> 100)
+   */
+  const TRAIT_DIMENSIONS = [
+    {
+      key: "risk",
+      leftLabel: "🛡️ Təhlükəsizlik",
+      rightLabel: "⚡ Risk",
+      shortTitle: "Təhlükəsizlik ↔ Risk",
+      defaultValue: 52,
+      tiers: [
+        "Tam mühafizəkar",
+        "Ehtiyatlı qoruyucu",
+        "Təhlükəsizlik meylli",
+        "Hesablanmış balans",
+        "Fürsət axtaran",
+        "Yüksək risk iştahlı",
+        "Sərhədsiz cəsarətli"
+      ]
+    },
+    {
+      key: "emotion",
+      leftLabel: "🧠 Məntiq",
+      rightLabel: "💜 Hisslər",
+      shortTitle: "Məntiq ↔ Hisslər",
+      defaultValue: 42,
+      tiers: [
+        "Soyuqqanlı analitik",
+        "Rəqəm və fakt əsaslı",
+        "Rasional meylli",
+        "Məntiq-intuisiya sintezi",
+        "Empatik düşüncəli",
+        "Güclü daxili səs",
+        "Tam hiss mərkəzli"
+      ]
+    },
+    {
+      key: "horizon",
+      leftLabel: "☕ İndiki rahatlıq",
+      rightLabel: "🚀 Gələcək qazanc",
+      shortTitle: "İndiki rahatlıq ↔ Gələcək qazanc",
+      defaultValue: 68,
+      tiers: [
+        "Bu günün hüzuru",
+        "Qısamüddətli komfort",
+        "Yaxın dövr sabitlik",
+        "Zaman balanslı",
+        "Gələcək hədəfçi",
+        "Uzunmüddətli strateq",
+        "Uzaqgörən vizyoner"
+      ]
+    },
+    {
+      key: "social",
+      leftLabel: "🧭 Tək qərar",
+      rightLabel: "👥 Ətrafın fikri",
+      shortTitle: "Tək qərar ↔ Ətrafın fikri",
+      defaultValue: 32,
+      tiers: [
+        "Tam avtonom",
+        "Müstəqil iradəli",
+        "Dinləyib özü kəsən",
+        "Seçici məsləhətçi",
+        "Yaxın çevrəyə həssas",
+        "Harmoniya axtaran",
+        "Kollektiv rəy mərkəzli"
+      ]
+    },
+    {
+      key: "flexibility",
+      leftLabel: "📐 Sabit plan",
+      rightLabel: "🌊 Çevik axın",
+      shortTitle: "Sabit plan ↔ Çevik axın",
+      defaultValue: 55,
+      tiers: [
+        "Sərt nizam-intizamlı",
+        "Addım-addım sistemli",
+        "Planlı manevrçi",
+        "Struktur-çeviklik balansı",
+        "Sürətlə uyğunlaşan",
+        "Sərbəst improvizator",
+        "Tam spontan axın"
+      ]
+    },
+    {
+      key: "speed",
+      leftLabel: "🔍 Dərin təhlil",
+      rightLabel: "⚡ Sürətli həmlə",
+      shortTitle: "Dərin təhlil ↔ Sürətli həmlə",
+      defaultValue: 46,
+      tiers: [
+        "Yüz ölçüb-biçən",
+        "Detalçı araşdırmaçı",
+        "Ehtiyatlı yoxlayıcı",
+        "Optimal analiz tempi",
+        "Çevik qərarlı",
+        "Cəld hərəkətçi",
+        "Anında refleksli"
+      ]
+    },
+    {
+      key: "ambition",
+      leftLabel: "🌿 Daxili sakitlik",
+      rightLabel: "👑 Böyük ambisiya",
+      shortTitle: "Daxili sakitlik ↔ Böyük ambisiya",
+      defaultValue: 64,
+      tiers: [
+        "Minimalist hüzur",
+        "Stresdən uzaq harmoniya",
+        "Ölçülü məmnunluq",
+        "Həyat-uğur tarazlığı",
+        "Yüksəliş həvəsli",
+        "Böyük miqyas hədəfli",
+        "Zirvə və liderlik iddialı"
+      ]
+    },
+    {
+      key: "novelty",
+      leftLabel: "🏛️ Sınanmış yol",
+      rightLabel: "🔭 Yenilik və kəşf",
+      shortTitle: "Sınanmış yol ↔ Yenilik və kəşf",
+      defaultValue: 60,
+      tiers: [
+        "Ənənəyə tam sadiq",
+        "Tanış baza qoruyucusu",
+        "Tədrici təkmilləşdirən",
+        "Klassika-yenilik körpüsü",
+        "Yeniliyə açıq",
+        "Naməlum üfüq kəşfiyyatçısı",
+        "Radikal transformator"
+      ]
+    }
+  ];
 
   function safeGetItem(key) {
     try {
@@ -31,7 +165,7 @@
     try {
       global.localStorage.setItem(key, value);
     } catch (_e) {
-      // Sandboxed webview-da localStorage bağlıdırsa RAM üzərindən işləməyə davam edir
+      // Sandboxed webview fallback
     }
   }
 
@@ -40,62 +174,73 @@
     return p + "_" + Date.now().toString(36) + "_" + Math.random().toString(36).slice(2, 7);
   }
 
-  function deriveSliderTags(sliders) {
-    const tags = [];
+  function getTierIndex(val) {
+    const clamped = Math.max(0, Math.min(100, Number(val) || 0));
+    return Math.min(6, Math.floor((clamped / 100.01) * 7));
+  }
 
-    if (sliders.risk <= 35) tags.push("Təhlükəsizlik yönümlü");
-    else if (sliders.risk >= 65) tags.push("Cəsarətli riskçi");
-    else tags.push("Hesablanmış risk tərəfdarı");
+  function getDimensionByKey(key) {
+    for (let i = 0; i < TRAIT_DIMENSIONS.length; i += 1) {
+      if (TRAIT_DIMENSIONS[i].key === key) return TRAIT_DIMENSIONS[i];
+    }
+    return null;
+  }
 
-    if (sliders.emotion <= 38) tags.push("Soyuqqanlı rasional");
-    else if (sliders.emotion >= 65) tags.push("İntuitiv və empatik");
-    else tags.push("Məntiq-hiss balanslı");
-
-    if (sliders.horizon <= 38) tags.push("İndiki anın komfortunu qoruyan");
-    else if (sliders.horizon >= 62) tags.push("Uzunmüddətli strateq");
-    else tags.push("Orta vədəli planlaşdırıcı");
-
-    if (sliders.social <= 38) tags.push("Müstəqil qərarverən");
-    else if (sliders.social >= 65) tags.push("Sosial harmoniyanı düşünən");
-    else tags.push("Seçici məsləhət alan");
-
-    return tags;
+  function getTierLabel(kind, val) {
+    const dim = getDimensionByKey(kind);
+    if (!dim) return String(val);
+    return dim.tiers[getTierIndex(val)];
   }
 
   function describeSliderValue(kind, val) {
-    const v = Number(val);
-    if (kind === "risk") {
-      if (v < 30) return v + " · Güclü təhlükəsizlik";
-      if (v <= 60) return v + " · Hesablanmış balans";
-      return v + " · Yüksək risk iştahı";
+    const v = Math.round(Number(val) || 0);
+    return v + "% · " + getTierLabel(kind, v);
+  }
+
+  function deriveArchetypeSummary(sliders) {
+    const r = Number(sliders.risk ?? 50);
+    const e = Number(sliders.emotion ?? 50);
+    const h = Number(sliders.horizon ?? 50);
+    const n = Number(sliders.novelty ?? 50);
+    const a = Number(sliders.ambition ?? 50);
+
+    if (r >= 62 && h >= 60 && n >= 58) {
+      return "Uzaqgörən Kəşfiyyatçı — Naməlum imkanları uzunmüddətli üstünlüyə çevirməyə meyllisən.";
     }
-    if (kind === "emotion") {
-      if (v < 35) return v + " · Analitik məntiq";
-      if (v <= 62) return v + " · Məntiq + İntuisiya";
-      return v + " · Hisslər aparıcıdır";
+    if (r <= 38 && e <= 42) {
+      return "Soyuqqanlı Memar — Riskləri əvvəlcədən sığortalayıb möhkəm təməl üzərində irəliləyirsən.";
     }
-    if (kind === "horizon") {
-      if (v < 35) return v + " · İndiki rahatlıq";
-      if (v <= 62) return v + " · Mərhələli keçid";
-      return v + " · Gələcək qazanc fokuslu";
+    if (e >= 60 && Number(sliders.social ?? 50) >= 55) {
+      return "Empatik Naviqator — İnsan bağlarını və daxili səsi qoruyaraq qərar verirsən.";
     }
-    if (kind === "social") {
-      if (v < 35) return v + " · Tam müstəqil";
-      if (v <= 62) return v + " · Dinləyir, özü seçir";
-      return v + " · Ətrafın rəyi önəmlidir";
+    if (a >= 65 && Number(sliders.speed ?? 50) >= 58) {
+      return "Çevik İcraçı — Böyük hədəflərə vaxt itirmədən cəsarətli həmlələrlə gedirsən.";
     }
-    return String(v);
+    if (a <= 40 && r <= 45) {
+      return "Hüzur Qoruyucusu — Xaosdan uzaq, dayanıqlı və balanslı həyat ritmini üstün tutursan.";
+    }
+    return "Strateji Balans Ustası — Həm məntiqi hesablamaları, həm də çevik fürsətləri tarazlayırsan.";
+  }
+
+  function deriveSliderTags(sliders) {
+    return TRAIT_DIMENSIONS.map(function (dim) {
+      const val = sliders[dim.key] != null ? sliders[dim.key] : dim.defaultValue;
+      return getTierLabel(dim.key, val);
+    });
+  }
+
+  function getDefaultSliders() {
+    const obj = {};
+    TRAIT_DIMENSIONS.forEach(function (d) {
+      obj[d.key] = d.defaultValue;
+    });
+    return obj;
   }
 
   function getDefaultProfile() {
-    const defaultSliders = {
-      risk: 52,
-      emotion: 42,
-      horizon: 68,
-      social: 32
-    };
+    const defaultSliders = getDefaultSliders();
     return {
-      version: 2,
+      version: 3,
       onboarded: false,
       sliders: defaultSliders,
       characterTags: deriveSliderTags(defaultSliders).map(function (label) {
@@ -108,9 +253,9 @@
 
   function loadProfile() {
     try {
-      const raw = safeGetItem(KEYS.PROFILE);
-      if (!raw) return getDefaultProfile();
-      const parsed = JSON.parse(raw);
+      const rawV3 = safeGetItem(KEYS.PROFILE);
+      if (!rawV3) return getDefaultProfile();
+      const parsed = JSON.parse(rawV3);
       const base = getDefaultProfile();
       return Object.assign({}, base, parsed, {
         sliders: Object.assign({}, base.sliders, parsed.sliders || {}),
@@ -133,23 +278,25 @@
 
   function updateProfileSliders(sliders) {
     const profile = loadProfile();
+    const normalizedSliders = getDefaultSliders();
+    TRAIT_DIMENSIONS.forEach(function (dim) {
+      if (sliders[dim.key] != null) {
+        normalizedSliders[dim.key] = Number(sliders[dim.key]);
+      }
+    });
+
     const nonSliderTags = profile.characterTags.filter(function (t) {
       return t.source !== "slider";
     });
-    const freshSliderTags = deriveSliderTags(sliders).map(function (label) {
+    const freshSliderTags = deriveSliderTags(normalizedSliders).map(function (label) {
       return { id: uid("tag"), label: label, source: "slider" };
     });
 
     return saveProfile(
       Object.assign({}, profile, {
         onboarded: true,
-        sliders: {
-          risk: Number(sliders.risk),
-          emotion: Number(sliders.emotion),
-          horizon: Number(sliders.horizon),
-          social: Number(sliders.social)
-        },
-        characterTags: freshSliderTags.concat(nonSliderTags)
+        sliders: normalizedSliders,
+        characterTags: freshSliderTags.concat(nonSliderTags).slice(0, 16)
       })
     );
   }
@@ -181,7 +328,7 @@
     if (additions.length === 0) return profile;
     return saveProfile(
       Object.assign({}, profile, {
-        characterTags: profile.characterTags.concat(additions).slice(0, 14)
+        characterTags: profile.characterTags.concat(additions).slice(0, 18)
       })
     );
   }
@@ -255,12 +402,14 @@
   function commitDecisionChoice(params) {
     const history = loadDecisionHistory();
     const now = Date.now();
+    const galaxyName = params.chosenPath === "A" ? "Andromeda" : "Macellan";
     const record = {
       id: uid("dec"),
       topic: params.topic,
       optionA: params.optionA,
       optionB: params.optionB,
       chosenPath: params.chosenPath,
+      chosenGalaxy: galaxyName,
       chosenText: params.chosenPath === "A" ? params.optionA : params.optionB,
       context: params.context,
       createdAt: now,
@@ -317,7 +466,11 @@
   }
 
   TwoMe.storage = {
+    TRAIT_DIMENSIONS: TRAIT_DIMENSIONS,
     uid: uid,
+    getTierIndex: getTierIndex,
+    getTierLabel: getTierLabel,
+    deriveArchetypeSummary: deriveArchetypeSummary,
     deriveSliderTags: deriveSliderTags,
     describeSliderValue: describeSliderValue,
     loadProfile: loadProfile,
