@@ -25,9 +25,9 @@
   <link rel="stylesheet" href="./style.css" />
 </head>
 <body>
-  <!-- İncə nöqtəli grid (canvas effekti) və A/B kosmik işıq fonu -->
+  <!-- Mouse ilə irəli gələn interaktiv 3D nöqtəli canvas və kosmik işıq fonu -->
   <div class="universe-backdrop" aria-hidden="true">
-    <div class="dot-grid-canvas"></div>
+    <canvas class="dot-grid-canvas" id="interactiveDotCanvas"></canvas>
     <div class="cosmos-glow glow-path-a"></div>
     <div class="cosmos-glow glow-path-b"></div>
   </div>
@@ -74,7 +74,7 @@
       </div>
     </div>
 
-    <!-- 6 Addımlı Axın Göstəricisi -->
+    <!-- Axın Göstəricisi -->
     <nav class="stepper-nav" id="stepperNav" aria-label="Simulyasiya mərhələləri">
       <button type="button" class="step-pill active" data-step="1">
         <span class="step-num">1</span>
@@ -117,63 +117,25 @@
   <!-- ƏSAS MƏZMUN SAHƏSİ -->
   <main class="main-stage">
     <!-- ================================================================
-         ADDIM 1: İSTİFADƏÇİNİ TANIMA (30 SANİYƏLİK ONBOARDING)
+         1. TANIMA: 8 ÖLÇÜLÜ XARAKTER VƏ QƏRAR DNT-Sİ
          ================================================================ -->
     <section class="step-view active" id="stepView-1" aria-labelledby="step1Heading">
-      <div class="stage-container narrow">
+      <div class="stage-container medium">
         <div class="section-header centered">
-          <span class="eyebrow-tag">Addım 1 · 30 Saniyəlik Kalibrləmə</span>
           <h1 id="step1Heading" class="display-title">Qərar DNT-ni Müəyyən Et</h1>
           <p class="section-lead">
-            Paralel kainatların sənin xarakterinə uyğun simulyasiya olunması üçün aşağıdakı 4 şkalada öz mövqeyini seç.
+            Paralel kainatların sənin xarakterinə uyğun simulyasiya olunması üçün aşağıdakı şkalaları hərəkət etdirərək özünə ən yaxın çalarları seç.
           </p>
         </div>
 
         <div class="glass-card onboarding-card">
-          <div class="sliders-stack">
-            <!-- Slayder 1: Təhlükəsizlik <-> Risk -->
-            <div class="trait-slider-block">
-              <div class="trait-poles">
-                <span class="pole-left">🛡️ Təhlükəsizlik</span>
-                <span class="trait-live-value" id="valRisk">50 · Balanslı</span>
-                <span class="pole-right">⚡ Risk</span>
-              </div>
-              <input type="range" min="0" max="100" value="50" class="trait-range" id="sliderRisk" aria-label="Təhlükəsizlik və Risk balansı" />
-            </div>
+          <!-- 8 şkala və hər şkala üzrə 7 dinamik kateqoriya JS tərəfindən yaradılır -->
+          <div class="sliders-grid" id="slidersGridContainer"></div>
 
-            <!-- Slayder 2: Məntiq <-> Hisslər -->
-            <div class="trait-slider-block">
-              <div class="trait-poles">
-                <span class="pole-left">🧠 Məntiq</span>
-                <span class="trait-live-value" id="valEmotion">45 · Rasional meyilli</span>
-                <span class="pole-right">💜 Hisslər</span>
-              </div>
-              <input type="range" min="0" max="100" value="45" class="trait-range" id="sliderEmotion" aria-label="Məntiq və Hisslər balansı" />
-            </div>
-
-            <!-- Slayder 3: İndiki rahatlıq <-> Gələcək qazanc -->
-            <div class="trait-slider-block">
-              <div class="trait-poles">
-                <span class="pole-left">☕ İndiki rahatlıq</span>
-                <span class="trait-live-value" id="valHorizon">65 · Gələcək fokuslu</span>
-                <span class="pole-right">🚀 Gələcək qazanc</span>
-              </div>
-              <input type="range" min="0" max="100" value="65" class="trait-range" id="sliderHorizon" aria-label="İndiki rahatlıq və Gələcək qazanc balansı" />
-            </div>
-
-            <!-- Slayder 4: Tək qərar <-> Ətrafın fikri -->
-            <div class="trait-slider-block">
-              <div class="trait-poles">
-                <span class="pole-left">🧭 Tək qərar</span>
-                <span class="trait-live-value" id="valSocial">35 · Müstəqil</span>
-                <span class="pole-right">👥 Ətrafın fikri</span>
-              </div>
-              <input type="range" min="0" max="100" value="35" class="trait-range" id="sliderSocial" aria-label="Tək qərar və Ətrafın fikri balansı" />
-            </div>
-          </div>
+          <div class="archetype-live-banner" id="onboardingArchetypeBanner"></div>
 
           <div class="onboarding-preview-bar">
-            <span class="preview-caption">İlkin xarakter izi:</span>
+            <span class="preview-caption">Canlı xarakter izi:</span>
             <div class="tag-row" id="onboardingPreviewTags"></div>
           </div>
 
@@ -188,15 +150,14 @@
     </section>
 
     <!-- ================================================================
-         ADDIM 2: QƏRAR GİRİŞİ VƏ KONTEKST FİLTERİ
+         2. QƏRAR GİRİŞİ: ANDROMEDA & MACELLAN + KONTEKST FİLTERİ
          ================================================================ -->
     <section class="step-view" id="stepView-2" hidden aria-labelledby="step2Heading">
       <div class="stage-container medium">
         <div class="section-header centered">
-          <span class="eyebrow-tag">Addım 2 · Yolayrıcı Tərifi</span>
-          <h1 id="step2Heading" class="display-title">Hansı İki Kainat Arasında Qalmısan?</h1>
+          <h1 id="step2Heading" class="display-title">Hansı İki Qalaktika Arasında Qalmısan?</h1>
           <p class="section-lead">
-            Qərarsız qaldığın mövzunu, <strong>Seçim A</strong> və <strong>Seçim B</strong> yollarını daxil et, sonra kontekst filterlərini işarələ.
+            Qərarsız qaldığın mövzunu, <strong>Andromeda</strong> və <strong>Macellan</strong> yollarını daxil et, sonra kontekst filterlərini işarələ.
           </p>
         </div>
 
@@ -221,34 +182,34 @@
             />
           </div>
 
-          <!-- A və B Seçim Kartları -->
+          <!-- Andromeda və Macellan Kartları -->
           <div class="ab-inputs-grid">
             <div class="option-input-card path-a-frame">
               <div class="option-card-head">
-                <span class="universe-badge badge-a">Kainat A · Seçim A</span>
-                <span class="universe-tone-hint">Soyuq Məntiq / Sabitlik və ya 1-ci Yol</span>
+                <span class="universe-badge badge-a">🌌 Andromeda</span>
+                <span class="universe-tone-hint">1-ci Paralel Yol</span>
               </div>
               <textarea
                 id="optionAInput"
                 class="option-textarea"
                 rows="3"
                 maxlength="500"
-                placeholder="Seçim A nədir? (Məsələn: Hazırkı şirkətdə maaş artımı ilə qalmaq və riskə getməmək)"
+                placeholder="Andromeda yolunu yazın (Məsələn: Hazırkı şirkətdə sabit maaşla davam etmək və riskə getməmək)"
                 required
               ></textarea>
             </div>
 
             <div class="option-input-card path-b-frame">
               <div class="option-card-head">
-                <span class="universe-badge badge-b">Kainat B · Seçim B</span>
-                <span class="universe-tone-hint">Alternativ Sıçrayış / 2-ci Yol</span>
+                <span class="universe-badge badge-b">✨ Macellan</span>
+                <span class="universe-tone-hint">2-ci Paralel Yol</span>
               </div>
               <textarea
                 id="optionBInput"
                 class="option-textarea"
                 rows="3"
                 maxlength="500"
-                placeholder="Seçim B nədir? (Məsələn: İşdən ayrılıb 6 aylıq yığımla tam fokus öz startapımı qurmaq)"
+                placeholder="Macellan yolunu yazın (Məsələn: İşdən ayrılıb 6 aylıq yığımla tam fokus öz startapımı qurmaq)"
                 required
               ></textarea>
             </div>
@@ -272,7 +233,7 @@
                 <div class="pill-toggle-group" data-filter="timeLimit">
                   <button type="button" class="filter-pill" data-val="Təcili (bu həftə)">Təcili (bu həftə)</button>
                   <button type="button" class="filter-pill active" data-val="1 ay ərzində">1 ay ərzində</button>
-                  <button type="button" class="filter-pill" data-val="Vaxt var (3+ ay)">Vaxt var (3+ ay)</button>
+                  <button type="button" class="filter-pill" data-val="3 ay+">3 ay+</button>
                 </div>
               </div>
 
@@ -309,12 +270,11 @@
     </section>
 
     <!-- ================================================================
-         ADDIM 3: QƏRAR ÖNCƏSİ 2 AĞILLI SUAL
+         3. QƏRAR ÖNCƏSİ 2 AĞILLI SUAL
          ================================================================ -->
     <section class="step-view" id="stepView-3" hidden aria-labelledby="step3Heading">
       <div class="stage-container narrow">
         <div class="section-header centered">
-          <span class="eyebrow-tag">Addım 3 · Altşüur Kalibrləməsi</span>
           <h1 id="step3Heading" class="display-title">Xəritədən Əvvəl 2 Dürüst Cavab</h1>
           <p class="section-lead">
             TwoMe dərhal şablon nəticə çıxarmır. Paralel kainatların dəqiq qurulması üçün bu 2 suala qısa və səmimi cavab ver.
@@ -365,7 +325,7 @@
           </div>
 
           <div class="card-footer-actions between">
-            <button type="button" class="ghost-btn" id="backToStep2Btn">← Seçimlərə qayıt</button>
+            <button type="button" class="ghost-btn" id="backToStep2Btn">← Qərara qayıt</button>
             <button type="submit" class="primary-cta-btn" id="generateUniverseBtn">
               <span>Paralel Universe Xəritəsini Qur</span>
               <span aria-hidden="true">✦</span>
@@ -376,7 +336,7 @@
     </section>
 
     <!-- ================================================================
-         ADDIM 4: PARALEL UNIVERSE — İNTERAKTİV QƏRAR XƏRİTƏSİ
+         4. PARALEL UNIVERSE — İNTERAKTİV QƏRAR XƏRİTƏSİ
          ================================================================ -->
     <section class="step-view" id="stepView-4" hidden aria-labelledby="step4Heading">
       <div class="stage-container wide">
@@ -386,15 +346,14 @@
             <span class="ring-a"></span>
             <span class="ring-b"></span>
           </div>
-          <h2 class="loading-headline" id="universeLoadingHeadline">Paralel Kainatlar Budaqlanır...</h2>
+          <h2 class="loading-headline" id="universeLoadingHeadline">Andromeda və Macellan Budaqlanır...</h2>
           <p class="loading-sub" id="universeLoadingStep">1 Gün · 1 Ay · 1 İl zaman xətləri və 3 ssenari hesablanır...</p>
         </div>
 
         <div id="universeMapContent">
           <div class="map-top-bar">
             <div>
-              <span class="eyebrow-tag">Addım 4 · Paralel Universe Xəritəsi</span>
-              <h1 id="step4Heading" class="map-title">İki Seçimin Zaman Xətti</h1>
+              <h1 id="step4Heading" class="map-title">İki Yolun Zaman Xətti</h1>
             </div>
 
             <!-- 3 Ssenari Keçidi (Toggle) -->
@@ -406,7 +365,7 @@
                 ✨ Ən yaxşı
               </button>
               <button type="button" class="scenario-btn" data-scenario="worst" role="tab" aria-selected="false">
-                ⚡ Ən pis (riskli)
+                ⚡ Riskli
               </button>
             </div>
           </div>
@@ -414,24 +373,19 @@
           <!-- İnteraktiv Qovşaq (Node-Based Tree) Xəritəsi -->
           <div class="glass-card tree-map-wrapper">
             <div class="tree-legend">
-              <span class="legend-item"><i class="dot-a"></i> Kainat A: <strong id="legendNameA">Seçim A</strong></span>
-              <span class="legend-item"><i class="dot-b"></i> Kainat B: <strong id="legendNameB">Seçim B</strong></span>
-              <span class="legend-hint">Detallı analiz üçün istənilən zaman qovşağına (1 Gün / 1 Ay / 1 İl) klikləyin</span>
+              <span class="legend-item"><i class="dot-a"></i> Andromeda: <strong id="legendNameA">Andromeda</strong></span>
+              <span class="legend-item"><i class="dot-b"></i> Macellan: <strong id="legendNameB">Macellan</strong></span>
             </div>
 
             <div class="tree-scroll-area">
               <div class="tree-canvas" id="treeCanvas">
                 <svg class="tree-svg-layer" id="treeSvgLayer" aria-hidden="true"></svg>
-                <div class="tree-nodes-layout" id="treeNodesLayout">
-                  <!-- JS (treeRenderer.js) tərəfindən dinamik qurulur -->
-                </div>
+                <div class="tree-nodes-layout" id="treeNodesLayout"></div>
               </div>
             </div>
 
             <!-- Seçilmiş Qovşağın Dərin Detal Paneli -->
-            <div class="node-detail-drawer" id="nodeDetailPanel">
-              <!-- JS tərəfindən seçilmiş qovşağın detalları göstərilir -->
-            </div>
+            <div class="node-detail-drawer" id="nodeDetailPanel"></div>
           </div>
 
           <!-- Vizual Müqayisə Metrikaları (4 Progress Bar) -->
@@ -441,9 +395,7 @@
                 <h2>Vizual Müqayisə Metrikaları</h2>
                 <span class="scenario-live-pill" id="metricsScenarioBadge">Realist ssenari</span>
               </div>
-              <div class="metrics-bars-list" id="metricsBarsContainer">
-                <!-- Stress səviyyəsi, Maddi təsir, Peşmanlıq riski, Geri dönüş imkanı -->
-              </div>
+              <div class="metrics-bars-list" id="metricsBarsContainer"></div>
             </div>
 
             <div class="glass-card synthesis-card">
@@ -463,7 +415,7 @@
             <button type="button" class="ghost-btn" id="backToStep3Btn">← Cavabları dəyiş</button>
             <div class="cta-group-right">
               <button type="button" class="secondary-cta-btn" id="jumpToStep6Btn">
-                Qərarı Qeyd Et (Addım 6)
+                Qərarı Qeyd Et
               </button>
               <button type="button" class="primary-cta-btn" id="goToFutureChatBtn">
                 <span>"Gələcəkdəki İki Sən" ilə Danış</span>
@@ -476,13 +428,12 @@
     </section>
 
     <!-- ================================================================
-         ADDIM 5: "GƏLƏCƏKDƏKİ İKİ SƏN" ÇATI
+         5. "GƏLƏCƏKDƏKİ İKİ SƏN" ÇATI
          ================================================================ -->
     <section class="step-view" id="stepView-5" hidden aria-labelledby="step5Heading">
       <div class="stage-container wide chat-stage">
         <div class="chat-top-controls">
           <div>
-            <span class="eyebrow-tag">Addım 5 · 1 İl Sonradan Bağlantı</span>
             <h1 id="step5Heading" class="map-title">"Gələcəkdəki İki Sən" Çatı</h1>
           </div>
 
@@ -500,31 +451,31 @@
         <!-- Mobil ekranlar üçün Tab keçidi -->
         <div class="mobile-chat-tabs" id="mobileChatTabs">
           <button type="button" class="m-chat-tab active" data-view="both">İkili Ekran</button>
-          <button type="button" class="m-chat-tab" data-view="a">Kainat A Özüm</button>
-          <button type="button" class="m-chat-tab" data-view="b">Kainat B Özüm</button>
+          <button type="button" class="m-chat-tab" data-view="a">Andromeda Özüm</button>
+          <button type="button" class="m-chat-tab" data-view="b">Macellan Özüm</button>
         </div>
 
         <!-- İkiyə Bölünmüş Çat Paneli -->
         <div class="dual-chat-grid" id="dualChatGrid" data-mobile-view="both">
-          <!-- SOL: A YOLUNDAKI GƏLƏCƏK SƏN -->
+          <!-- SOL: ANDROMEDA YOLUNDAKI GƏLƏCƏK SƏN -->
           <div class="future-chat-pane path-a-frame" id="chatPaneA">
             <div class="pane-header">
-              <div class="persona-avatar avatar-a">A</div>
+              <div class="persona-avatar avatar-a">🌌</div>
               <div class="persona-info">
-                <div class="persona-title">Gələcək Sən · Kainat A (1 İl Sonra)</div>
-                <div class="persona-sub" id="chatSubtitleA">Seçim A yolunu yaşayan versiyan</div>
+                <div class="persona-title">Gələcək Sən · Andromeda (1 İl Sonra)</div>
+                <div class="persona-sub" id="chatSubtitleA">Andromeda yolunu yaşayan versiyan</div>
               </div>
             </div>
             <div class="chat-messages" id="chatMessagesA" aria-live="polite"></div>
           </div>
 
-          <!-- SAĞ: B YOLUNDAKI GƏLƏCƏK SƏN -->
+          <!-- SAĞ: MACELLAN YOLUNDAKI GƏLƏCƏK SƏN -->
           <div class="future-chat-pane path-b-frame" id="chatPaneB">
             <div class="pane-header">
-              <div class="persona-avatar avatar-b">B</div>
+              <div class="persona-avatar avatar-b">✨</div>
               <div class="persona-info">
-                <div class="persona-title">Gələcək Sən · Kainat B (1 İl Sonra)</div>
-                <div class="persona-sub" id="chatSubtitleB">Seçim B yolunu yaşayan versiyan</div>
+                <div class="persona-title">Gələcək Sən · Macellan (1 İl Sonra)</div>
+                <div class="persona-sub" id="chatSubtitleB">Macellan yolunu yaşayan versiyan</div>
               </div>
             </div>
             <div class="chat-messages" id="chatMessagesB" aria-live="polite"></div>
@@ -548,8 +499,8 @@
           <form class="chat-form-row" id="futureChatForm" novalidate>
             <select id="chatTargetSelect" class="target-select" aria-label="Kimə göndərilsin">
               <option value="both">⚡ Hər İki Özümə</option>
-              <option value="A">🔵 Yalnız Kainat A</option>
-              <option value="B">🟠 Yalnız Kainat B</option>
+              <option value="A">🌌 Yalnız Andromeda</option>
+              <option value="B">✨ Yalnız Macellan</option>
             </select>
 
             <input
@@ -577,35 +528,34 @@
     </section>
 
     <!-- ================================================================
-         ADDIM 6: REALLIQ YOXLAMASI VƏ DİNAMİK PROFİL
+         6. REALLIQ YOXLAMASI VƏ DİNAMİK PROFİL
          ================================================================ -->
     <section class="step-view" id="stepView-6" hidden aria-labelledby="step6Heading">
       <div class="stage-container wide">
         <div class="section-header centered">
-          <span class="eyebrow-tag">Addım 6 · Seçim Möhrü və Dinamik Özünüdərk</span>
           <h1 id="step6Heading" class="display-title">Real Həyatda Hansı Yolu Seçirsən?</h1>
           <p class="section-lead">
             Seçimini təsdiqlədikdə qərar tarixçəyə yazılır və <strong>14 gün sonra "Reallıq Yoxlaması"</strong> statusu ilə izlənir.
           </p>
         </div>
 
-        <!-- A və B Seçim Təsdiqi Kartları -->
+        <!-- Andromeda və Macellan Seçim Təsdiqi Kartları -->
         <div class="commitment-grid">
           <div class="glass-card commit-card path-a-frame" id="commitCardA">
-            <span class="universe-badge badge-a">Kainat A</span>
-            <h3 class="commit-option-title" id="commitTitleA">Seçim A</h3>
+            <span class="universe-badge badge-a">🌌 Andromeda</span>
+            <h3 class="commit-option-title" id="commitTitleA">Andromeda Yolu</h3>
             <p class="commit-desc" id="commitDescA"></p>
             <button type="button" class="commit-btn btn-a" data-choose="A">
-              ✓ Bu yolu seçdim (A Yolu)
+              ✓ Bu yolu seçdim (Andromeda)
             </button>
           </div>
 
           <div class="glass-card commit-card path-b-frame" id="commitCardB">
-            <span class="universe-badge badge-b">Kainat B</span>
-            <h3 class="commit-option-title" id="commitTitleB">Seçim B</h3>
+            <span class="universe-badge badge-b">✨ Macellan</span>
+            <h3 class="commit-option-title" id="commitTitleB">Macellan Yolu</h3>
             <p class="commit-desc" id="commitDescB"></p>
             <button type="button" class="commit-btn btn-b" data-choose="B">
-              ✓ Bu yolu seçdim (B Yolu)
+              ✓ Bu yolu seçdim (Macellan)
             </button>
           </div>
         </div>
@@ -614,7 +564,6 @@
 
         <!-- "Məni Necə Tanıyırsan?" və Tarixçə İkili Paneli -->
         <div class="profile-and-history-grid">
-          <!-- Dinamik Profil: Məni Necə Tanıyırsan? -->
           <div class="glass-card know-me-card">
             <div class="card-section-head">
               <div>
@@ -625,7 +574,7 @@
 
             <div class="editable-tags-wrap" id="step6TagsContainer"></div>
 
-            <form class="add-tag-form" id="step6AddTagForm">
+            <form class="add-tag-form" id="step6AddTagForm" novalidate>
               <input
                 type="text"
                 id="step6NewTagInput"
@@ -637,7 +586,6 @@
             </form>
           </div>
 
-          <!-- Qərar Tarixçəsi və 14 Günlük Reallıq Yoxlaması -->
           <div class="glass-card reality-history-card">
             <div class="card-section-head">
               <div>
@@ -661,7 +609,7 @@
   </main>
 
   <!-- ================================================================
-       YAN PROFİL ÇƏKMƏCƏSİ (DRAWER: "MƏNİ NECƏ TANIYIRSAN?" & GİZLİ JSON)
+       YAN PROFİL ÇƏKMƏCƏSİ (DRAWER: "MƏNİ NECƏ TANIYIRSAN?")
        ================================================================ -->
   <div class="drawer-backdrop" id="profileDrawerBackdrop" hidden></div>
   <aside class="side-drawer" id="profileDrawer" hidden aria-label="Dinamik Profil Paneli">
@@ -677,7 +625,7 @@
       <div class="drawer-section">
         <div class="drawer-section-title">Xarakter Teqləri (Redaktə / Sil)</div>
         <div class="editable-tags-wrap" id="drawerTagsContainer"></div>
-        <form class="add-tag-form" id="drawerAddTagForm">
+        <form class="add-tag-form" id="drawerAddTagForm" novalidate>
           <input
             type="text"
             id="drawerNewTagInput"
@@ -691,17 +639,10 @@
 
       <div class="drawer-section">
         <div class="drawer-section-head-row">
-          <span class="drawer-section-title">4 Ölçülü Qərar Şkalası</span>
+          <span class="drawer-section-title">8 Ölçülü Qərar Şkalası</span>
           <button type="button" class="text-link-btn" id="recalibrateSlidersBtn">Yenidən tənzimlə</button>
         </div>
         <div class="mini-traits-bars" id="drawerTraitsSummary"></div>
-      </div>
-
-      <div class="drawer-section">
-        <details class="json-inspector">
-          <summary>Gizli Profil JSON-a bax (LocalStorage)</summary>
-          <pre id="hiddenProfileJsonView"></pre>
-        </details>
       </div>
 
       <div class="drawer-section">
@@ -728,7 +669,7 @@
         <button type="button" class="icon-close-btn" id="closeApiModalBtn" aria-label="Bağla">✕</button>
       </div>
 
-      <form id="apiSettingsForm" class="modal-body">
+      <form id="apiSettingsForm" class="modal-body" novalidate>
         <div class="field-group">
           <label for="aiModeSelect" class="field-label">İşləmə Rejimi</label>
           <select id="aiModeSelect" class="glass-input">
@@ -776,7 +717,8 @@
   <!-- Bildiriş Toast -->
   <div class="toast" id="toastBox" role="status" aria-live="polite" hidden></div>
 
-  <!-- Həm file://, həm də http:// mühitlərində CORS bloklaması olmadan işləyən modulyar skriptlər -->
+  <!-- Modulyar skriptlər -->
+  <script defer src="./js/dotsCanvas.js"></script>
   <script defer src="./js/storage.js"></script>
   <script defer src="./js/mockEngine.js"></script>
   <script defer src="./js/aiService.js"></script>
